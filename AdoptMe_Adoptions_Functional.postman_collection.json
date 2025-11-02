@@ -1,0 +1,372 @@
+{
+  "info": {
+    "_postman_id": "ce3f34c4-e806-4742-97c5-89c384c597ae",
+    "name": "AdoptMe — Tests funcionales de Adoptions (Postman)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01) Sessions - Register (genera email único)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/sessions/register",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "sessions",
+            "register"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"first_name\": \"Test\", \"last_name\": \"User\", \"email\": \"{{email}}\", \"password\": \"coder123\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const rnd = Date.now() + '_' + Math.floor(Math.random()*1000);",
+              "pm.environment.set('email', `tester_${rnd}@mail.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200/201', () => pm.expect(pm.response.code).to.be.oneOf([200,201]));",
+              "pm.environment.set('email_saved', pm.environment.get('email'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02) Users - Get all (captura {{uid}} por email)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/users",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "users"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+              "const data = pm.response.json();",
+              "const list = (data && data.payload) || [];",
+              "const email = pm.environment.get('email_saved');",
+              "const user = list.find(u => u.email === email);",
+              "pm.test('Usuario creado aparece en listado', () => pm.expect(user).to.exist);",
+              "if (user && user._id) pm.environment.set('uid', String(user._id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03) Pets - Create (captura {{pid}})",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/pets",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "pets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Firulais\", \"specie\": \"perro\", \"birthDate\": \"2019-10-01\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+              "const data = pm.response.json();",
+              "pm.test('payload con _id', () => {",
+              "  pm.expect(data).to.have.property('payload');",
+              "  pm.expect(data.payload).to.have.property('_id');",
+              "});",
+              "pm.environment.set('pid', String(pm.response.json().payload._id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04) Adoptions - Adopt ({{uid}}/{{pid}}) => 200",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base_url}}/api/adoptions/{{uid}}/{{pid}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "adoptions",
+            "{{uid}}",
+            "{{pid}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05) Adoptions - Get all (captura {{aid}})",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/adoptions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "adoptions"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+              "const data = pm.response.json();",
+              "const list = (data && data.payload) || [];",
+              "const uid = pm.environment.get('uid');",
+              "const pid = pm.environment.get('pid');",
+              "const found = list.find(a => String(a.owner?._id || a.owner) === String(uid) && String(a.pet?._id || a.pet) === String(pid));",
+              "pm.test('Adopción encontrada en listado', () => pm.expect(found).to.exist);",
+              "if (found && found._id) pm.environment.set('aid', String(found._id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06) Adoptions - Adopt duplicado => 400",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base_url}}/api/adoptions/{{uid}}/{{pid}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "adoptions",
+            "{{uid}}",
+            "{{pid}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.expect(pm.response.code).to.eql(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07) Adoptions - Get by id ({{aid}}) => 200",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/adoptions/{{aid}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "adoptions",
+            "{{aid}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));",
+              "const id = pm.environment.get('aid');",
+              "const body = pm.response.json();",
+              "pm.test('Coincide _id', () => pm.expect(String(body?.payload?._id)).to.eql(String(id)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08) Adoptions - Get by id (fake) => 404",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/adoptions/5f43a1f1a1a1a1a1a1a1a1a1",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "adoptions",
+            "5f43a1f1a1a1a1a1a1a1a1a1"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.expect(pm.response.code).to.eql(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "99) Cleanup - DELETE pet & user",
+      "item": [
+        {
+          "name": "DELETE /api/pets/{{pid}}",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/pets/{{pid}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "pets",
+                "{{pid}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/users/{{uid}}",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/users/{{uid}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{uid}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "email_saved",
+      "value": ""
+    },
+    {
+      "key": "uid",
+      "value": ""
+    },
+    {
+      "key": "pid",
+      "value": ""
+    },
+    {
+      "key": "aid",
+      "value": ""
+    }
+  ]
+}

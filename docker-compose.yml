@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  # -------------------------------
+  # Base de datos MongoDB
+  # -------------------------------
+  mongo:
+    image: mongo:7
+    container_name: adoptme-mongo     # nombre único del contenedor
+    restart: unless-stopped
+    ports:
+      - "27017:27017"                 # expone mongo al host (opcional para conectar desde Compass)
+    volumes:
+      - mongo_data:/data/db           # volumen persistente para los datos
+
+  # -------------------------------
+  # API AdoptMe
+  # -------------------------------
+  api:
+    build:
+      context: .                      # carpeta del proyecto donde está el Dockerfile
+      dockerfile: Dockerfile
+    container_name: adoptme-api       # nombre único del contenedor
+    depends_on:
+      - mongo                         # espera a que el servicio mongo exista (no garantiza readiness)
+    environment:
+      # OJO: en Compose, el hostname del contenedor de mongo es "mongo"
+      MONGO_URL: mongodb://mongo:27017/adoptme
+      NODE_ENV: production
+      PORT: 8080
+      JWT_SECRET: tokenSecretJWT
+      JWT_EXPIRES: 1h
+    ports:
+      - "8080:8080"                
+
+
+# -------------------------------
+# Volúmenes declarados
+# -------------------------------
+volumes:
+  mongo_data:

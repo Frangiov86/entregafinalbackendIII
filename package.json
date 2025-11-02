@@ -1,0 +1,41 @@
+{
+  "name": "adoptme",
+  "version": "1.0.0",
+  "description": "Entrega Final: Docker + Swagger + Tests",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "cross-env NODE_ENV=test mocha --timeout 15000 \"test/**/*.test.js\"",
+    "test:integration": "cross-env NODE_ENV=test mocha --timeout 30000 \"test/integration/**/*.js\"",
+    "test:all": "npm run test && npm run test:integration"
+  },
+  "engines": {
+    "node": ">=20 <21"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.1.0",
+    "bcrypt": "^5.1.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^6.13.8",
+    "multer": "^2.0.0",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "winston": "^3.18.3"
+  },
+  "devDependencies": {
+    "chai": "^4.5.0",
+    "cross-env": "^7.0.3",
+    "mocha": "^10.8.2",
+    "nodemon": "^3.1.10",
+    "supertest": "^7.1.4"
+  },
+  "overrides": {
+    "semver": "6.3.1",
+    "tar": "6.2.1",
+    "brace-expansion": "1.1.12"
+  }
+}

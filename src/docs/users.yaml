@@ -1,0 +1,101 @@
+openapi: 3.0.0
+info:
+  title: Users Module
+  version: 1.0.0
+  description: Endpoints del módulo de usuarios
+
+paths:
+  /api/users:
+    get:
+      summary: Listar usuarios
+      tags: [Users]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersResponse'
+
+  /api/users/{uid}:
+    get:
+      summary: Obtener usuario por ID
+      tags: [Users]
+      parameters:
+        - in: path
+          name: uid
+          required: true
+          schema: { type: string, example: 661111111111111111111111 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '404':
+          description: Usuario no encontrado
+    put:
+      summary: Actualizar un usuario
+      tags: [Users]
+      parameters:
+        - in: path
+          name: uid
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200': { description: Usuario actualizado }
+        '404': { description: Usuario no encontrado }
+    delete:
+      summary: Eliminar un usuario
+      tags: [Users]
+      parameters:
+        - in: path
+          name: uid
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Usuario eliminado }
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        _id: { type: string }
+        first_name: { type: string }
+        last_name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [user, admin] }
+        pets:
+          type: array
+          items:
+            type: object
+            properties:
+              _id: { type: string }
+    UsersResponse:
+      type: object
+      properties:
+        status: { type: string, example: success }
+        payload:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    UserResponse:
+      type: object
+      properties:
+        status: { type: string, example: success }
+        payload:
+          $ref: '#/components/schemas/User'
+    UserUpdate:
+      type: object
+      properties:
+        first_name: { type: string }
+        last_name: { type: string }
+        role: { type: string, enum: [user, admin] }
